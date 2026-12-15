@@ -2,6 +2,7 @@
 import { Field } from "@base-ui/react/field";
 import { CornerDownLeft, Square } from "lucide-react";
 import { useState } from "react";
+import { useAccessToken } from "@/hooks/useAccessToken";
 import { useOrchestratorRun } from "@/hooks/useOrchestratorRun";
 import { agentsConfig, type AgentRole } from "@/lib/agents/config";
 import { PROVIDER_IDS, type ProviderId } from "@/lib/llm/types";
@@ -12,18 +13,20 @@ import { Timeline } from "./Timeline";
 const ROLES: AgentRole[] = ["planner", "developer", "reviewer"];
 const MIN_TASK_LENGTH = 10;
 
-export function Council() {
+export function Council({ tokenRequired }: { tokenRequired: boolean }) {
   const { state, start, cancel } = useOrchestratorRun();
+  const [token, setToken] = useAccessToken();
   const [task, setTask] = useState("");
   const [config, setConfig] = useState<Record<AgentRole, ProviderId>>(agentsConfig);
   const [minScore, setMinScore] = useState(8);
   const [maxIterations, setMaxIterations] = useState(3);
   const running = state.status === "running";
   const taskTooShort = task.trim().length < MIN_TASK_LENGTH;
+  const tokenMissing = tokenRequired && !token.trim();
 
   function submit() {
-    if (running || taskTooShort) return;
-    start({ task, config, minScore, maxIterations });
+    if (running || taskTooShort || tokenMissing) return;
+    start({ task, config, minScore, maxIterations }, tokenRequired ? token.trim() : undefined);
   }
 
   return (
@@ -100,8 +103,28 @@ export function Council() {
               />
             </div>
 
+            {tokenRequired && (
+              <Field.Root className="flex flex-col gap-2" disabled={running}>
+                <div className="grid grid-cols-[7.5rem_1fr] items-center gap-3">
+                  <Field.Label className="text-muted">access token</Field.Label>
+                  <Field.Control
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={token}
+                    onChange={(e) => setToken(e.target.value)}
+                    placeholder="required to run"
+                    className="h-9 min-w-0 rounded-md border border-rule-strong bg-sheet px-3 text-ink placeholder:text-muted transition-colors duration-150 hover:border-faint focus:border-hunk-ink focus:outline-none data-disabled:bg-well data-disabled:text-muted"
+                  />
+                </div>
+                <Field.Description className="text-xs text-muted">
+                  Runs spend the owner&apos;s API credits. Saved in this browser only.
+                </Field.Description>
+              </Field.Root>
+            )}
+
             <div className="flex gap-2 pt-1">
-              <Button type="submit" disabled={running || taskTooShort} className="flex-1">
+              <Button type="submit" disabled={running || taskTooShort || tokenMissing} className="flex-1">
                 {running ? "running…" : "run"}
                 {!running && <CornerDownLeft size={14} strokeWidth={2} aria-hidden />}
               </Button>

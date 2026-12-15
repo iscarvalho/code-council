@@ -121,14 +121,14 @@ export function useOrchestratorRun() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const abortRef = useRef<AbortController | null>(null);
 
-  const start = useCallback(async (body: RunRequest) => {
+  const start = useCallback(async (body: RunRequest, token?: string) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
 
     dispatch({ type: "reset" });
     try {
-      await streamRun(body, dispatch, controller.signal);
+      await streamRun(body, dispatch, { signal: controller.signal, token });
       dispatch({ type: "stream:end" });
     } catch (e) {
       if (!controller.signal.aborted) {

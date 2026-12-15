@@ -12,11 +12,14 @@ export interface RunRequest {
 export async function streamRun(
   body: RunRequest,
   onEvent: (event: OrchestratorEvent) => void,
-  signal?: AbortSignal,
+  { signal, token }: { signal?: AbortSignal; token?: string } = {},
 ) {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   const res = await fetch("/api/run", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(body),
     signal,
   });
