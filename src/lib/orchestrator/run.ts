@@ -22,14 +22,19 @@ export async function runOrchestrator(task: string, options: RunOptions = {}): P
   const maxIterations = options.maxIterations ?? 3;
   const minScore = options.minScore ?? 7;
   const emit = options.onEvent ?? (() => {});
+  const signal = options.signal;
   const calls: CallRecord[] = [];
+
+  // Resolve every provider up front: an unconfigured one fails here with a clear
+  // message, before any tokens are spent on earlier steps.
+  for (const id of new Set(Object.values(config))) getProvider(id);
 
   async function step<R extends AgentRole>(
     role: R,
     iteration: number,
     fn: (provider: LLMProvider) => AgentResult<OutputByRole[R]>,
   ): Promise<OutputByRole[R]> {
-    options.signal?.throwIfAborted();
+    signal?.throwIfAborted();
     const provider = getProvider(config[role]);
     emit({ type: "step:start", role, iteration, provider: provider.id });
 
@@ -50,19 +55,19 @@ export async function runOrchestrator(task: string, options: RunOptions = {}): P
 
   emit({ type: "run:start", task, config });
 
-  const plan = await step("planner", 1, (p) => runPlanner(p, task));
+  const plan = await step("planner", 1, (p) => runPlanner(p, { task, signal }));
 
   let iteration = 1;
-  let code = await step("developer", iteration, (p) => runDeveloper(p, { task, plan }));
-  let review = await step("reviewer", iteration, (p) => runReviewer(p, { task, plan, code }));
+  let code = await step("developer", iteration, (p) => runDeveloper(p, { task, plan, signal }));
+  let review = await step("reviewer", iteration, (p) => runReviewer(p, { task, plan, code, signal }));
   let best = { code, review, iteration };
 
   while (!isApproved(review) && iteration < maxIterations) {
     iteration++;
     const previous = { code, review };
-    code = await step("developer", iteration, (p) => runDeveloper(p, { task, plan, previous }));
+    code = await step("developer", iteration, (p) => runDeveloper(p, { task, plan, previous, signal }));
     review = await step("reviewer", iteration, (p) =>
-      runReviewer(p, { task, plan, code, previousReview: previous.review }),
+      runReviewer(p, { task, plan, code, previousReview: previous.review, signal }),
     );
     if (review.score > best.review.score) best = { code, review, iteration };
   }

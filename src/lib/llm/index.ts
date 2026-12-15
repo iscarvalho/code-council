@@ -1,30 +1,38 @@
 import "server-only";
-import { env } from "@/lib/env";
+import { getProviderEnv } from "@/lib/env";
 import { createAnthropicProvider } from "./anthropic";
 import { createOpenAICompatibleProvider } from "./openai";
 import type { LLMProvider, ProviderId } from "./types";
 
-const providers: Record<ProviderId, LLMProvider> = {
-  anthropic: createAnthropicProvider({
-    apiKey: env.ANTHROPIC_API_KEY,
-    model: env.ANTHROPIC_MODEL,
-  }),
-  openai: createOpenAICompatibleProvider({
-    id: "openai",
-    apiKey: env.OPENAI_API_KEY,
-    model: env.OPENAI_MODEL,
-    maxTokensParam: "max_completion_tokens",
-  }),
-  deepseek: createOpenAICompatibleProvider({
-    id: "deepseek",
-    apiKey: env.DEEPSEEK_API_KEY,
-    model: env.DEEPSEEK_MODEL,
-    baseURL: "https://api.deepseek.com",
-  }),
+const factories: Record<ProviderId, () => LLMProvider> = {
+  anthropic: () => createAnthropicProvider(getProviderEnv("anthropic")),
+  openai: () =>
+    createOpenAICompatibleProvider({
+      id: "openai",
+      ...getProviderEnv("openai"),
+      maxTokensParam: "max_completion_tokens",
+    }),
+  deepseek: () =>
+    createOpenAICompatibleProvider({
+      id: "deepseek",
+      ...getProviderEnv("deepseek"),
+      baseURL: "https://api.deepseek.com",
+    }),
 };
 
+const cache = new Map<ProviderId, LLMProvider>();
+
+/**
+ * Creates the provider on first use. Throws `ProviderNotConfiguredError` if its
+ * key or model is missing, so unused providers need no configuration.
+ */
 export function getProvider(id: ProviderId): LLMProvider {
-  return providers[id];
+  let provider = cache.get(id);
+  if (!provider) {
+    provider = factories[id]();
+    cache.set(id, provider);
+  }
+  return provider;
 }
 
 export * from "./types";
