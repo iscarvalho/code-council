@@ -87,21 +87,25 @@ function CodeFile({ path, content }: { path: string; content: string }) {
     setTimeout(() => setCopied(false), 1500);
   }
 
+  // A generated file is a new file in diff terms: every line is an addition.
   return (
-    <div className="mt-3 overflow-hidden rounded-md border border-rule bg-sheet">
-      <div className="flex items-center justify-between gap-3 border-b border-rule bg-well py-1.5 pr-1.5 pl-3">
-        <span className="min-w-0 truncate text-muted">{path}</span>
-        <Button variant="ghost" onClick={copy} className="h-7 px-2.5 text-xs" aria-label={`Copy ${path}`}>
+    <div className="mt-3">
+      <div className="flex items-center justify-between gap-3 rounded-sm bg-hunk py-0.5 pr-1 pl-3 text-hunk-ink">
+        <span className="min-w-0 truncate">@@ {path} @@</span>
+        <Button variant="ghost" onClick={copy} className="h-7 shrink-0 px-2.5 text-xs" aria-label={`Copy ${path}`}>
           {copied ? <Check size={13} strokeWidth={2} aria-hidden /> : <Copy size={13} strokeWidth={1.75} aria-hidden />}
           {copied ? "copied" : "copy"}
         </Button>
       </div>
-      <pre className="max-h-[32rem] overflow-auto py-3 text-[0.8125rem] leading-relaxed">
-        <code className="grid grid-cols-[auto_minmax(0,1fr)]">
+      <pre className="max-h-[32rem] overflow-auto py-1 text-[0.8125rem] leading-relaxed">
+        <code className="grid grid-cols-[2.5rem_1rem_minmax(0,1fr)]">
           {lines.map((line, i) => (
             <span key={i} className="contents">
-              <span className="border-r border-rule pr-3 pl-3 text-right text-faint select-none">{i + 1}</span>
-              <span className="pr-4 pl-4 whitespace-pre">{line || " "}</span>
+              <span className="mr-2 border-r-2 border-rule-strong pr-2 text-right text-muted select-none">{i + 1}</span>
+              <span className="text-add-ink select-none" aria-hidden>
+                +
+              </span>
+              <span className="pr-4 whitespace-pre">{line || " "}</span>
             </span>
           ))}
         </code>

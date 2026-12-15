@@ -52,7 +52,7 @@ function EmptyRun() {
       <ol>
         {lines.map(([role, text], i) => (
           <li key={role} className="grid grid-cols-[2rem_1rem_minmax(0,1fr)] py-1.5 @xl:grid-cols-[2.5rem_1rem_6.5rem_minmax(0,1fr)]">
-            <span className="pr-3 text-right text-faint">{i + 1}</span>
+            <span className="pr-3 text-right text-muted">{i + 1}</span>
             <span className="text-faint">·</span>
             <span className="col-start-3 @xl:col-start-auto">{role}</span>
             <span className="col-start-3 text-muted @xl:col-start-auto">{text}</span>
@@ -93,27 +93,32 @@ function StepLine({ n, step, delta }: { n: number; step: StepState; delta?: numb
   // State is carried by the gutter rule's form, not by colour alone.
   const gutter =
     step.status === "running"
-      ? "border-dashed border-hunk-ink animate-pulse-dash"
+      ? "border-dashed border-r-2 border-hunk-ink animate-pulse-dash"
       : step.status === "error"
-        ? "border-double border-rem-ink"
-        : "border-solid border-rule-strong";
+        ? "border-double border-r-[3px] border-rem-ink"
+        : "border-solid border-r-2 border-rule-strong";
 
   return (
     <li
-      className={`grid animate-print grid-cols-[2rem_1rem_minmax(0,1fr)] items-baseline gap-y-0.5 py-1.5 @3xl:grid-cols-[2.5rem_1rem_6.5rem_6.5rem_minmax(0,1fr)_auto] ${tone}`}
+      className={`grid animate-print grid-cols-[2rem_1rem_minmax(0,1fr)] items-baseline gap-y-0.5 py-1.5 @xl:grid-cols-[2.5rem_1rem_minmax(0,1fr)_auto] @3xl:grid-cols-[2.5rem_1rem_6.5rem_6.5rem_minmax(0,1fr)_auto] ${tone}`}
     >
-      <span className={`mr-2 border-r-2 pr-2 text-right text-faint ${gutter}`}>{n}</span>
-      <span className={`${signColor} font-semibold`} aria-hidden>
+      {/* Full-height gutter cell: one row on wide lines, two or three when the line wraps. */}
+      <span
+        className={`col-[1] row-[1/4] mr-2 self-stretch pr-2 text-right text-muted @xl:row-[1/3] @3xl:row-[1/2] ${gutter}`}
+      >
+        {n}
+      </span>
+      <span className={`col-start-2 row-start-1 ${signColor} font-semibold`} aria-hidden>
         {sign}
       </span>
 
-      <span className={`col-start-3 @3xl:col-start-auto ${step.status === "error" ? "line-through" : ""}`}>
+      <span className={`col-start-3 row-start-1 ${step.status === "error" ? "line-through" : ""}`}>
         {step.role}
         <span className="text-muted @3xl:hidden"> · {step.provider}</span>
       </span>
-      <span className="hidden text-muted @3xl:block">{step.provider}</span>
+      <span className="col-start-4 row-start-1 hidden text-muted @3xl:block">{step.provider}</span>
 
-      <span className="col-start-3 min-w-0 @3xl:col-start-auto">
+      <span className="col-[3] row-[2] min-w-0 @xl:col-[3/5] @3xl:col-[5] @3xl:row-[1]">
         {step.status === "running" && <span className="text-muted">running…</span>}
         {review && <ScoreRamp score={review.score} approved={review.approved} />}
         {step.summary && <span className={review ? "ml-2" : ""}>{step.summary}</span>}
@@ -129,7 +134,7 @@ function StepLine({ n, step, delta }: { n: number; step: StepState; delta?: numb
         {step.error && <span className="block break-words text-rem-ink">{step.error}</span>}
       </span>
 
-      <span className="col-start-3 pr-3 text-xs text-muted @3xl:col-start-auto @3xl:pl-4 @3xl:text-right @3xl:text-sm">
+      <span className="col-start-3 row-start-3 pr-3 text-xs text-muted @xl:col-start-4 @xl:row-start-1 @xl:pl-4 @xl:text-right @3xl:col-start-6 @3xl:text-sm">
         {step.calls.length > 0 ? <Metrics calls={step.calls} /> : <span className="text-faint">—</span>}
       </span>
     </li>

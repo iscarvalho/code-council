@@ -33,8 +33,8 @@ export function Council() {
         <p className="hidden text-muted sm:block">planner → developer ⇄ reviewer</p>
       </header>
 
-      <div className="grid flex-1 lg:grid-cols-[27.5rem_minmax(0,1fr)]">
-        <aside className="border-b border-rule px-5 py-6 sm:px-8 lg:sticky lg:top-0 lg:h-[calc(100dvh-3.25rem)] lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-7">
+      <div className="grid flex-1 lg:grid-cols-[23rem_minmax(0,1fr)] xl:grid-cols-[27.5rem_minmax(0,1fr)]">
+        <aside className="border-b border-rule px-5 py-6 sm:px-8 lg:sticky lg:top-0 lg:h-[calc(100dvh-3.25rem)] lg:overflow-y-auto lg:border-b-0 lg:py-7">
           <form
             className="flex flex-col gap-5"
             onSubmit={(e) => {
@@ -55,7 +55,7 @@ export function Council() {
                   }
                 }}
                 placeholder="Describe the React component you need, e.g. a Counter with increment, decrement and reset; min value 0."
-                className="w-full resize-y rounded-md border border-rule-strong bg-sheet px-3 py-2.5 leading-relaxed text-ink placeholder:text-faint transition-colors duration-150 hover:border-faint focus:border-hunk-ink focus:outline-none data-disabled:bg-well data-disabled:text-muted"
+                className="w-full resize-y rounded-md border border-rule-strong bg-sheet px-3 py-2.5 leading-relaxed text-ink placeholder:text-muted transition-colors duration-150 hover:border-faint focus:border-hunk-ink focus:outline-none data-disabled:bg-well data-disabled:text-muted"
               />
               <Field.Description className="text-xs text-muted">
                 {taskTooShort && task.length > 0
@@ -115,7 +115,7 @@ export function Council() {
           </form>
         </aside>
 
-        <main className="min-w-0 px-5 py-6 sm:px-8 lg:py-7" aria-live="polite">
+        <main className="min-w-0 border-rule px-5 lg:border-l py-6 sm:px-8 lg:py-7" aria-live="polite">
           <Timeline
             steps={state.steps}
             status={state.status}
