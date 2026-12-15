@@ -1,8 +1,8 @@
 import type { RunResult } from "@/lib/orchestrator/types";
-import { callCost } from "@/lib/pricing";
+import { formatCost, totalCost } from "@/lib/pricing";
 
 export function ResultView({ result }: { result: RunResult }) {
-  const cost = result.calls.reduce((n, c) => n + callCost(c), 0);
+  const cost = totalCost(result.calls);
   const tokens = result.totals.inputTokens + result.totals.outputTokens;
   const approved = result.status === "approved";
 
@@ -15,7 +15,7 @@ export function ResultView({ result }: { result: RunResult }) {
         <span>Score {result.review.score}/10</span>
         <span>{result.iterations} iteration(s)</span>
         <span>
-          {tokens.toLocaleString()} tokens · ${cost.toFixed(4)}
+          {tokens.toLocaleString()} tokens · {formatCost(cost)}
         </span>
       </header>
 

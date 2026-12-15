@@ -1,5 +1,5 @@
 import type { StepState } from "@/hooks/useOrchestratorRun";
-import { callCost } from "@/lib/pricing";
+import { formatCost, totalCost } from "@/lib/pricing";
 
 const LABELS = { planner: "Planner", developer: "Developer", reviewer: "Reviewer" } as const;
 const ICONS = { running: "⏳", done: "✅", error: "❌" } as const;
@@ -11,7 +11,7 @@ export function Timeline({ steps }: { steps: StepState[] }) {
     <ol className="space-y-2">
       {steps.map((step) => {
         const tokens = step.calls.reduce((n, c) => n + c.usage.inputTokens + c.usage.outputTokens, 0);
-        const cost = step.calls.reduce((n, c) => n + callCost(c), 0);
+        const cost = totalCost(step.calls);
         const latency = step.calls.reduce((n, c) => n + c.latencyMs, 0);
 
         return (
@@ -26,9 +26,9 @@ export function Timeline({ steps }: { steps: StepState[] }) {
               <span className="rounded bg-yellow-100 px-2 text-yellow-800">JSON retry</span>
             )}
             {step.error && <span className="text-red-600">{step.error}</span>}
-            {step.status === "done" && (
+            {step.calls.length > 0 && (
               <span className="ml-auto text-gray-500">
-                {tokens.toLocaleString()} tokens · ${cost.toFixed(4)} · {(latency / 1000).toFixed(1)}s
+                {tokens.toLocaleString()} tokens · {formatCost(cost)} · {(latency / 1000).toFixed(1)}s
               </span>
             )}
           </li>

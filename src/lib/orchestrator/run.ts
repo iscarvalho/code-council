@@ -4,6 +4,7 @@ import { agentsConfig, type AgentRole } from "@/lib/agents/config";
 import { runPlanner } from "@/lib/agents/planner";
 import { runDeveloper } from "@/lib/agents/developer";
 import { runReviewer } from "@/lib/agents/reviewer";
+import { callsFromError } from "@/lib/agents/structured";
 import type { Review } from "@/lib/agents/schemas";
 import type { CallRecord, OrchestratorEvent, OutputByRole, RunResult } from "./types";
 
@@ -41,19 +42,22 @@ export async function runOrchestrator(task: string, options: RunOptions = {}): P
     try {
       const { data, calls: stepCalls } = await fn(provider);
       calls.push(...stepCalls.map((c) => ({ ...c, role, iteration })));
-      // O TS não consegue correlacionar o genérico R com a união, então o cast é necessário
+      // TS can't correlate the generic R with the union, so the cast is needed.
       emit({ type: "step:done", role, iteration, output: data, calls: stepCalls } as OrchestratorEvent);
       return data;
     } catch (e) {
+      // Calls made before the failure were still billed: record them too.
+      const stepCalls = callsFromError(e);
+      calls.push(...stepCalls.map((c) => ({ ...c, role, iteration })));
       const message = e instanceof Error ? e.message : String(e);
-      emit({ type: "step:error", role, iteration, message });
+      emit({ type: "step:error", role, iteration, message, calls: stepCalls });
       throw e;
     }
   }
 
   const isApproved = (review: Review) => review.approved && review.score >= minScore;
 
-  // Uma versão aprovada sempre vence uma não aprovada; entre iguais, vence a maior nota.
+  // An approved version always beats an unapproved one; between equals, the higher score wins.
   const isBetter = (a: Review, b: Review) =>
     isApproved(a) !== isApproved(b) ? isApproved(a) : a.score > b.score;
 

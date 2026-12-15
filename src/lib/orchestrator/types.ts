@@ -27,7 +27,14 @@ export type OrchestratorEvent =
   | { type: "run:start"; task: string; config: Record<AgentRole, ProviderId> }
   | { type: "step:start"; role: AgentRole; iteration: number; provider: ProviderId }
   | StepDoneEvent
-  | { type: "step:error"; role: AgentRole; iteration: number; message: string }
+  | {
+      type: "step:error";
+      role: AgentRole;
+      iteration: number;
+      message: string;
+      /** Calls made (and billed) before the step failed. */
+      calls: GenerateResult[];
+    }
   | { type: "run:done"; result: RunResult }
   | { type: "run:error"; message: string };
 
