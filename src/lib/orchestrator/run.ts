@@ -48,6 +48,10 @@ export async function runOrchestrator(task: string, options: RunOptions = {}): P
 
   const isApproved = (review: Review) => review.approved && review.score >= minScore;
 
+  // Uma versão aprovada sempre vence uma não aprovada; entre iguais, vence a maior nota.
+  const isBetter = (a: Review, b: Review) =>
+    isApproved(a) !== isApproved(b) ? isApproved(a) : a.score > b.score;
+
   emit({ type: "run:start", task, config });
 
   const plan = await step("planner", 1, (p) => runPlanner(p, task));
@@ -64,7 +68,7 @@ export async function runOrchestrator(task: string, options: RunOptions = {}): P
     review = await step("reviewer", iteration, (p) =>
       runReviewer(p, { task, plan, code, previousReview: previous.review }),
     );
-    if (review.score > best.review.score) best = { code, review, iteration };
+    if (isBetter(review, best.review)) best = { code, review, iteration };
   }
 
   const totals = calls.reduce(
