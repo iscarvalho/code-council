@@ -29,8 +29,18 @@ Open http://localhost:3000, describe the component and click **Run**.
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | Anthropic API key and model id |
 | `OPENAI_API_KEY` / `OPENAI_MODEL` | OpenAI API key and model id |
 | `DEEPSEEK_API_KEY` / `DEEPSEEK_MODEL` | DeepSeek API key and model id |
+| `RUN_ACCESS_TOKEN` | Shared secret required to start a run (see [Access token](#access-token)) |
 
 Configure only the providers you use: each needs its key and model. If an agent points at a provider that isn't configured, the run fails at the start with a message naming the missing variables.
+
+### Access token
+
+Every run spends the API credits of whoever deployed the app, so `/api/run` is protected by a shared secret:
+
+- **Production:** set `RUN_ACCESS_TOKEN` to a long random value, e.g. `openssl rand -base64 32`. Without it, the deployment refuses every run with `503`; it never falls back to open access.
+- **Development:** leave it empty to run without a token, or set it to test the protected flow.
+
+When a token is set, the form asks for it and keeps it in the browser's `localStorage`. To give someone access without having them type it, share a link with the token in the fragment: `https://your-app.example/#token=<token>`. The fragment is never sent to the server, and the page removes it from the address bar after saving it.
 
 ## Configuration
 
@@ -48,11 +58,12 @@ src/
 │       ├── run/route.ts      # POST: runs the flow and streams events as NDJSON
 │       └── test/route.ts     # GET: smoke test, development only
 ├── components/council/       # form, timeline and result
-├── hooks/useOrchestratorRun.ts
+├── hooks/                    # run state and the saved access token
 └── lib/
     ├── agents/               # prompts, zod schemas and structured output with JSON retry
     ├── llm/                  # Anthropic and OpenAI-compatible providers
     ├── orchestrator/         # planner → developer ⇄ reviewer loop
+    ├── access.ts             # access token check for /api/run
     └── pricing.ts
 test/                         # test helpers (fake provider, server-only stub)
 ```
@@ -72,12 +83,14 @@ Tests live next to the code as `*.test.ts` and use [Vitest](https://vitest.dev) 
 }
 ```
 
+When `RUN_ACCESS_TOKEN` is set, send it as `Authorization: Bearer <token>`. A missing or wrong token returns `401`; a production server without a token configured returns `503`.
+
 The response is an `application/x-ndjson` stream with one event per line: `run:start`, `step:start`, `step:done`, `step:error`, `run:done` and `run:error`. The types are in [`src/lib/orchestrator/types.ts`](src/lib/orchestrator/types.ts).
 
 ## Known limitations
 
 - The generated code is never executed: neither a typecheck nor the tests run. The reviewer judges by reading alone.
-- `/api/run` has no authentication or rate limiting. Don't deploy the app with real keys without protecting that route.
+- `/api/run` is protected by one shared token, with no per-user accounts or rate limiting. Anyone holding the token can start runs; rotate it by changing `RUN_ACCESS_TOKEN` and redeploying.
 
 ## Scripts
 

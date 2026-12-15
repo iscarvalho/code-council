@@ -15,6 +15,8 @@ const schema = z.object({
   OPENAI_MODEL: optional,
   DEEPSEEK_API_KEY: optional,
   DEEPSEEK_MODEL: optional,
+  /** Shared secret that /api/run requires as `Authorization: Bearer <token>`. */
+  RUN_ACCESS_TOKEN: optional,
 });
 
 export const env = schema.parse(process.env);

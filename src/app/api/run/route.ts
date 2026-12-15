@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { checkRunAccess } from "@/lib/access";
+import { env } from "@/lib/env";
 import { PROVIDER_IDS } from "@/lib/llm/types";
 import { runOrchestrator } from "@/lib/orchestrator/run";
 import type { OrchestratorEvent } from "@/lib/orchestrator/types";
@@ -20,6 +22,16 @@ const BodySchema = z.object({
 });
 
 export async function POST(req: Request) {
+  // Checked before reading the body: an unauthorized request costs nothing.
+  const access = checkRunAccess(
+    req.headers.get("authorization"),
+    env.RUN_ACCESS_TOKEN,
+    process.env.NODE_ENV === "production",
+  );
+  if (!access.ok) {
+    return Response.json({ error: access.error }, { status: access.status });
+  }
+
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: z.prettifyError(parsed.error) }, { status: 400 });
