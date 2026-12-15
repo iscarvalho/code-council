@@ -1,6 +1,100 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Unified-diff world: light paper, ink, hairline rules. Tints carry meaning only:
+ * add = approved, remove = changes requested / error, hunk = iteration header.
+ */
+@theme {
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-paper: #fbfbf8;
+  --color-sheet: #ffffff;
+  --color-well: #f3f3ee;
+  --color-rule: #e3e3dc;
+  --color-rule-strong: #cfcfc6;
+  --color-ink: #1f2328;
+  --color-ink-soft: #454b53;
+  --color-muted: #656b73;
+  --color-faint: #9aa0a7;
+
+  --color-add: #e6f4ea;
+  --color-add-ink: #1f7a45;
+  --color-add-rule: #b7dfc3;
+  --color-rem: #fbe9e7;
+  --color-rem-ink: #b3261e;
+  --color-rem-rule: #f1c4bf;
+  --color-hunk: #e8eefc;
+  --color-hunk-ink: #2f5bbf;
+  --color-warn: #fbf1dc;
+  --color-warn-ink: #8a5a00;
+
+  --animate-print: print 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-pulse-dash: pulse-dash 1.2s ease-in-out infinite;
+
+  @keyframes print {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @keyframes pulse-dash {
+    50% {
+      opacity: 0.35;
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
+    /* Show code as typed: no => / != ligatures. */
+    font-variant-ligatures: none;
+    caret-color: var(--color-hunk-ink);
+  }
+
+  ::selection {
+    background: var(--color-hunk);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-hunk-ink);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-rule-strong) transparent;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
 }
