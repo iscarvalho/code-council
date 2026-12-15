@@ -3,6 +3,10 @@ import { PROVIDER_IDS } from "@/lib/llm/types";
 import { runOrchestrator } from "@/lib/orchestrator/run";
 import type { OrchestratorEvent } from "@/lib/orchestrator/types";
 
+// A run makes up to 11 sequential LLM calls (planner + 5 × developer/reviewer).
+// Platforms that honor this (e.g. Vercel) otherwise cut the stream at their default.
+export const maxDuration = 300;
+
 const providerEnum = z.enum(PROVIDER_IDS);
 
 const BodySchema = z.object({

@@ -17,9 +17,10 @@ interface ReviewerInput {
   plan: Plan;
   code: Code;
   previousReview?: Review;
+  signal?: AbortSignal;
 }
 
-export function runReviewer(provider: LLMProvider, { task, plan, code, previousReview }: ReviewerInput) {
+export function runReviewer(provider: LLMProvider, { task, plan, code, previousReview, signal }: ReviewerInput) {
   const parts = [
     `Task:\n${task}`,
     `Plan:\n${JSON.stringify(plan, null, 2)}`,
@@ -33,5 +34,6 @@ export function runReviewer(provider: LLMProvider, { task, plan, code, previousR
   return generateStructured(provider, ReviewSchema, {
     system: withJsonInstructions(PROMPT, ReviewSchema),
     messages: [{ role: "user", content: parts.join("\n\n") }],
+    signal,
   });
 }

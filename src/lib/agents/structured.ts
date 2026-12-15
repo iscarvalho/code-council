@@ -1,10 +1,32 @@
 import "server-only";
 import { z } from "zod";
-import type { ChatMessage, GenerateParams, GenerateResult, LLMProvider } from "@/lib/llm";
+import {
+  DEFAULT_MAX_TOKENS,
+  type ChatMessage,
+  type GenerateParams,
+  type GenerateResult,
+  type LLMProvider,
+} from "@/lib/llm";
 
 export class StructuredOutputError extends Error {
   constructor(message: string, public raw: string) {
     super(message);
+    this.name = "StructuredOutputError";
+  }
+}
+
+/**
+ * The reply hit the token limit, so the JSON is cut off. Asking the model to "fix"
+ * it with the same limit would just truncate again, so we fail fast instead.
+ */
+export class TruncatedOutputError extends StructuredOutputError {
+  constructor(provider: string, maxTokens: number, raw: string) {
+    super(
+      `${provider} hit the output token limit (maxTokens=${maxTokens}) ` +
+        `before finishing the JSON. Raise maxTokens for this agent or ask for a smaller output.`,
+      raw,
+    );
+    this.name = "TruncatedOutputError";
   }
 }
 
@@ -58,6 +80,9 @@ export async function generateStructured<T>(
 
     const parsed = parseWith(result.text, schema);
     if (parsed.success) return { data: parsed.data, calls };
+    if (result.finishReason === "length") {
+      throw new TruncatedOutputError(provider.id, params.maxTokens ?? DEFAULT_MAX_TOKENS, result.text);
+    }
 
     messages = [
       ...messages,

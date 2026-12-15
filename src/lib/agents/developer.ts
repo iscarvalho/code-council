@@ -12,9 +12,10 @@ interface DeveloperInput {
   task: string;
   plan: Plan;
   previous?: { code: Code; review: Review };
+  signal?: AbortSignal;
 }
 
-export function runDeveloper(provider: LLMProvider, { task, plan, previous }: DeveloperInput) {
+export function runDeveloper(provider: LLMProvider, { task, plan, previous, signal }: DeveloperInput) {
   const parts = [
     `Task:\n${task}`,
     `Plan:\n${JSON.stringify(plan, null, 2)}`,
@@ -31,5 +32,6 @@ export function runDeveloper(provider: LLMProvider, { task, plan, previous }: De
     system: withJsonInstructions(PROMPT, CodeSchema),
     messages: [{ role: "user", content: parts.join("\n\n") }],
     maxTokens: 8000,
+    signal,
   });
 }

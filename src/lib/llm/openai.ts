@@ -1,6 +1,7 @@
 import "server-only";
 import OpenAI from "openai";
-import type { LLMProvider, ProviderId } from "./types";
+import type { FinishReason, LLMProvider, ProviderId } from "./types";
+import { DEFAULT_MAX_TOKENS } from "./types";
 
 interface Options {
   id: ProviderId;
@@ -17,26 +18,31 @@ export function createOpenAICompatibleProvider(opts: Options): LLMProvider {
   return {
     id: opts.id,
     model: opts.model,
-    async generate({ system, messages, maxTokens = 4096, temperature, json }) {
+    async generate({ system, messages, maxTokens = DEFAULT_MAX_TOKENS, temperature, json, signal }) {
       const start = performance.now();
 
-      const res = await client.chat.completions.create({
-        model: opts.model,
-        messages: [
-          ...(system ? [{ role: "system" as const, content: system }] : []),
-          ...messages,
-        ],
-        ...(tokensParam === "max_completion_tokens"
-          ? { max_completion_tokens: maxTokens }
-          : { max_tokens: maxTokens }),
-        ...(temperature !== undefined && { temperature }),
-        ...(json && { response_format: { type: "json_object" as const } }),
-      });
+      const res = await client.chat.completions.create(
+        {
+          model: opts.model,
+          messages: [
+            ...(system ? [{ role: "system" as const, content: system }] : []),
+            ...messages,
+          ],
+          ...(tokensParam === "max_completion_tokens"
+            ? { max_completion_tokens: maxTokens }
+            : { max_tokens: maxTokens }),
+          ...(temperature !== undefined && { temperature }),
+          ...(json && { response_format: { type: "json_object" as const } }),
+        },
+        { signal },
+      );
+      const choice = res.choices[0];
 
       return {
-        text: res.choices[0]?.message?.content ?? "",
+        text: choice?.message?.content ?? "",
         provider: opts.id,
         model: opts.model,
+        finishReason: toFinishReason(choice?.finish_reason),
         usage: {
           inputTokens: res.usage?.prompt_tokens ?? 0,
           outputTokens: res.usage?.completion_tokens ?? 0,
@@ -45,4 +51,10 @@ export function createOpenAICompatibleProvider(opts: Options): LLMProvider {
       };
     },
   };
+}
+
+function toFinishReason(reason: string | null | undefined): FinishReason {
+  if (reason === "stop") return "stop";
+  if (reason === "length") return "length";
+  return "other";
 }
