@@ -9,7 +9,12 @@ import {
 } from "@/lib/llm";
 
 export class StructuredOutputError extends Error {
-  constructor(message: string, public raw: string) {
+  constructor(
+    message: string,
+    public raw: string,
+    /** Every call made before giving up, so their tokens can still be counted. */
+    public calls: GenerateResult[] = [],
+  ) {
     super(message);
     this.name = "StructuredOutputError";
   }
@@ -20,14 +25,26 @@ export class StructuredOutputError extends Error {
  * it with the same limit would just truncate again, so we fail fast instead.
  */
 export class TruncatedOutputError extends StructuredOutputError {
-  constructor(provider: string, maxTokens: number, raw: string) {
+  constructor(provider: string, maxTokens: number, raw: string, calls: GenerateResult[] = []) {
     super(
       `${provider} hit the output token limit (maxTokens=${maxTokens}) ` +
         `before finishing the JSON. Raise maxTokens for this agent or ask for a smaller output.`,
       raw,
+      calls,
     );
     this.name = "TruncatedOutputError";
   }
+}
+
+/**
+ * Calls already made (and billed) before an error was thrown by `generateStructured`.
+ * Returns an empty array for errors that carry none.
+ */
+export function callsFromError(e: unknown): GenerateResult[] {
+  if (e && typeof e === "object" && "calls" in e && Array.isArray(e.calls)) {
+    return e.calls as GenerateResult[];
+  }
+  return [];
 }
 
 export function withJsonInstructions(base: string, schema: z.ZodType) {
@@ -75,13 +92,25 @@ export async function generateStructured<T>(
   let messages: ChatMessage[] = [...params.messages];
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const result = await provider.generate({ ...params, messages, json: true });
+    let result: GenerateResult;
+    try {
+      result = await provider.generate({ ...params, messages, json: true });
+    } catch (e) {
+      // Keep the earlier attempts' usage on the error (e.g. a network failure on the retry).
+      if (calls.length && e instanceof Error) Object.assign(e, { calls: [...calls] });
+      throw e;
+    }
     calls.push(result);
 
     const parsed = parseWith(result.text, schema);
     if (parsed.success) return { data: parsed.data, calls };
     if (result.finishReason === "length") {
-      throw new TruncatedOutputError(provider.id, params.maxTokens ?? DEFAULT_MAX_TOKENS, result.text);
+      throw new TruncatedOutputError(
+        provider.id,
+        params.maxTokens ?? DEFAULT_MAX_TOKENS,
+        result.text,
+        calls,
+      );
     }
 
     messages = [
@@ -97,5 +126,6 @@ export async function generateStructured<T>(
   throw new StructuredOutputError(
     `${provider.id} failed to return valid JSON after ${maxAttempts} attempts`,
     calls.at(-1)?.text ?? "",
+    calls,
   );
 }

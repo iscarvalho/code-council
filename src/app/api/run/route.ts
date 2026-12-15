@@ -34,7 +34,7 @@ export async function POST(req: Request) {
         try {
           controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
         } catch {
-          // stream já fechado (cliente desconectou)
+          // Stream already closed (client disconnected).
         }
       };
 

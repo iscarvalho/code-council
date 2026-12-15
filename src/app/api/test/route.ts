@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { runOrchestrator } from "@/lib/orchestrator/run";
 
-// Rota de smoke test: roda o fluxo completo e gasta créditos de API.
-// Só existe em desenvolvimento, para não ficar aberta em produção.
+// Smoke-test route: runs the full flow and spends API credits.
+// Development only, so it is never exposed in production.
 export async function GET() {
   if (process.env.NODE_ENV === "production") {
     return new Response(null, { status: 404 });

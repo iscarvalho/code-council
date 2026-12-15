@@ -36,7 +36,7 @@ Configure only the providers you use: each needs its key and model. If an agent 
 
 - **Provider per role**: the default lives in [`src/lib/agents/config.ts`](src/lib/agents/config.ts) and can be changed in the UI for each run.
 - **Minimum score and iterations**: adjustable in the UI (up to 5 iterations).
-- **Pricing**: [`src/lib/pricing.ts`](src/lib/pricing.ts) holds each provider's price in USD per million tokens. The values are zero, so cost shows as $0 until you fill them in.
+- **Pricing**: [`src/lib/pricing.ts`](src/lib/pricing.ts) holds prices in USD per million tokens, keyed by model id. A model that isn't listed shows "cost unknown" instead of a made-up $0; add its id and prices to fix that.
 
 ## Project structure
 
@@ -54,7 +54,10 @@ src/
     ├── llm/                  # Anthropic and OpenAI-compatible providers
     ├── orchestrator/         # planner → developer ⇄ reviewer loop
     └── pricing.ts
+test/                         # test helpers (fake provider, server-only stub)
 ```
+
+Tests live next to the code as `*.test.ts` and use [Vitest](https://vitest.dev) with fake providers, so they never call a real API.
 
 ## API
 
@@ -84,3 +87,7 @@ The response is an `application/x-ndjson` stream with one event per line: `run:s
 | `npm run build` | production build |
 | `npm run start` | serves the build |
 | `npm run lint` | ESLint |
+| `npm run typecheck` | generates Next.js route types, then runs `tsc` |
+| `npm test` | runs the test suite once (`npm run test:watch` to keep it running) |
+
+CI (`.github/workflows/ci.yml`) runs lint, typecheck and tests on every pull request and on pushes to `main`.

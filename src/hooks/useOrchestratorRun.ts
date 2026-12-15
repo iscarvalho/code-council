@@ -81,7 +81,7 @@ function reducer(state: RunState, action: Action): RunState {
         ...state,
         steps: state.steps.map((s) =>
           s.key === `${action.role}-${action.iteration}`
-            ? { ...s, status: "error", error: action.message }
+            ? { ...s, status: "error", error: action.message, calls: action.calls }
             : s,
         ),
       };
