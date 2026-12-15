@@ -9,6 +9,8 @@ interface Options {
   model: string;
   baseURL?: string;
   maxTokensParam?: "max_tokens" | "max_completion_tokens";
+  /** Provider-specific fields merged into every request body. */
+  extraBody?: Record<string, unknown>;
 }
 
 export function createOpenAICompatibleProvider(opts: Options): LLMProvider {
@@ -21,19 +23,20 @@ export function createOpenAICompatibleProvider(opts: Options): LLMProvider {
     async generate({ system, messages, maxTokens = DEFAULT_MAX_TOKENS, temperature, json, signal }) {
       const start = performance.now();
 
+      const params: OpenAI.Chat.ChatCompletionCreateParamsNonStreaming = {
+        model: opts.model,
+        messages: [
+          ...(system ? [{ role: "system" as const, content: system }] : []),
+          ...messages,
+        ],
+        ...(tokensParam === "max_completion_tokens"
+          ? { max_completion_tokens: maxTokens }
+          : { max_tokens: maxTokens }),
+        ...(temperature !== undefined && { temperature }),
+        ...(json && { response_format: { type: "json_object" as const } }),
+      };
       const res = await client.chat.completions.create(
-        {
-          model: opts.model,
-          messages: [
-            ...(system ? [{ role: "system" as const, content: system }] : []),
-            ...messages,
-          ],
-          ...(tokensParam === "max_completion_tokens"
-            ? { max_completion_tokens: maxTokens }
-            : { max_tokens: maxTokens }),
-          ...(temperature !== undefined && { temperature }),
-          ...(json && { response_format: { type: "json_object" as const } }),
-        },
+        { ...params, ...opts.extraBody } as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming,
         { signal },
       );
       const choice = res.choices[0];
