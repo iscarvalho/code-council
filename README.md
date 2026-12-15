@@ -30,7 +30,7 @@ Open http://localhost:3000, describe the component and click **Run**.
 | `OPENAI_API_KEY` / `OPENAI_MODEL` | OpenAI API key and model id |
 | `DEEPSEEK_API_KEY` / `DEEPSEEK_MODEL` | DeepSeek API key and model id |
 
-All six variables are currently required, even for a provider you aren't using.
+Configure only the providers you use: each needs its key and model. If an agent points at a provider that isn't configured, the run fails at the start with a message naming the missing variables.
 
 ## Configuration
 
