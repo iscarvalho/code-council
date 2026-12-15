@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import type { ProviderId } from "@/lib/llm/types";
+import { PROVIDER_IDS, type ProviderId } from "@/lib/llm/types";
 
 // Empty values (`FOO=` in .env.local) count as unset.
 const optional = z.preprocess(
@@ -49,4 +49,12 @@ export function getProviderEnv(id: ProviderId): { apiKey: string; model: string 
     throw new ProviderNotConfiguredError(id, missing);
   }
   return { apiKey, model };
+}
+
+/** Providers whose key and model are both set, in the order of `PROVIDER_IDS`. */
+export function configuredProviders(): ProviderId[] {
+  return PROVIDER_IDS.filter((id) => {
+    const vars = PROVIDER_VARS[id];
+    return Boolean(env[vars.apiKey] && env[vars.model]);
+  });
 }

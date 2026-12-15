@@ -4,8 +4,8 @@ import { CornerDownLeft, Square } from "lucide-react";
 import { useState } from "react";
 import { useAccessToken } from "@/hooks/useAccessToken";
 import { useOrchestratorRun } from "@/hooks/useOrchestratorRun";
-import { agentsConfig, type AgentRole } from "@/lib/agents/config";
-import { PROVIDER_IDS, type ProviderId } from "@/lib/llm/types";
+import { defaultsFor, type AgentRole } from "@/lib/agents/config";
+import type { ProviderId } from "@/lib/llm/types";
 import { Button, NumberInput, OptionSelect } from "./controls";
 import { ResultView } from "./ResultView";
 import { Timeline } from "./Timeline";
@@ -13,11 +13,18 @@ import { Timeline } from "./Timeline";
 const ROLES: AgentRole[] = ["planner", "developer", "reviewer"];
 const MIN_TASK_LENGTH = 10;
 
-export function Council({ tokenRequired }: { tokenRequired: boolean }) {
+interface CouncilProps {
+  /** Providers with a key and model configured on the server. */
+  providers: ProviderId[];
+  tokenRequired: boolean;
+}
+
+export function Council({ providers, tokenRequired }: CouncilProps) {
   const { state, start, cancel } = useOrchestratorRun();
   const [token, setToken] = useAccessToken();
   const [task, setTask] = useState("");
-  const [config, setConfig] = useState<Record<AgentRole, ProviderId>>(agentsConfig);
+  const defaults = defaultsFor(providers);
+  const [config, setConfig] = useState(defaults);
   const [minScore, setMinScore] = useState(8);
   const [maxIterations, setMaxIterations] = useState(3);
   const running = state.status === "running";
@@ -25,7 +32,7 @@ export function Council({ tokenRequired }: { tokenRequired: boolean }) {
   const tokenMissing = tokenRequired && !token.trim();
 
   function submit() {
-    if (running || taskTooShort || tokenMissing) return;
+    if (running || taskTooShort || tokenMissing || !config) return;
     start({ task, config, minScore, maxIterations }, tokenRequired ? token.trim() : undefined);
   }
 
@@ -69,16 +76,23 @@ export function Council({ tokenRequired }: { tokenRequired: boolean }) {
 
             <fieldset className="flex flex-col gap-2.5" disabled={running}>
               <legend className="mb-2.5 text-muted">providers per role</legend>
-              {ROLES.map((role) => (
-                <OptionSelect
-                  key={role}
-                  label={role}
-                  value={config[role]}
-                  options={PROVIDER_IDS}
-                  onChange={(id) => setConfig((c) => ({ ...c, [role]: id }))}
-                  disabled={running}
-                />
-              ))}
+              {config ? (
+                ROLES.map((role) => (
+                  <OptionSelect
+                    key={role}
+                    label={role}
+                    value={config[role]}
+                    options={providers}
+                    onChange={(id) => setConfig((c) => c && { ...c, [role]: id })}
+                    disabled={running}
+                  />
+                ))
+              ) : (
+                <p className="rounded-md bg-rem px-3 py-2 text-rem-ink" role="alert">
+                  No provider is configured. Set an API key and model for at least one provider in
+                  .env.local (see .env.example).
+                </p>
+              )}
             </fieldset>
 
             <div className="flex flex-col gap-2.5">
@@ -124,7 +138,7 @@ export function Council({ tokenRequired }: { tokenRequired: boolean }) {
             )}
 
             <div className="flex gap-2 pt-1">
-              <Button type="submit" disabled={running || taskTooShort || tokenMissing} className="flex-1">
+              <Button type="submit" disabled={running || taskTooShort || tokenMissing || !config} className="flex-1">
                 {running ? "running…" : "run"}
                 {!running && <CornerDownLeft size={14} strokeWidth={2} aria-hidden />}
               </Button>

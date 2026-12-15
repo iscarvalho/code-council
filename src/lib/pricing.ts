@@ -17,8 +17,9 @@ export const PRICING: Record<string, ModelPrice> = {
   "claude-opus-5-5": { input: 4, output: 20 },
   "claude-sonnet-5-5": { input: 2, output: 10 },
   "claude-haiku-5-5": { input: 0.1, output: 0.5 },
-  // https://developers.openai.com/api/docs/models/gpt-4o-mini
-  "gpt-4o-mini": { input: 0.15, output: 0.6 },
+  // https://developers.openai.com/api/docs/pricing
+  "gpt-6-luna": { input: 0.1, output: 0.5 },
+  "gpt-4o-mini": { input: 0.15, output: 0.6 }, // deprecated, shuts down 2027-01-14
   // https://api-docs.deepseek.com/quick_start/pricing — peak-hour rates (off-peak is half).
   "deepseek-flash": { input: 0.3, output: 1.2 },
   "deepseek-v4-pro": { input: 1.32, output: 3.96 },

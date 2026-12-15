@@ -63,3 +63,16 @@ describe("getProviderEnv", () => {
     expect(() => getProviderEnv("deepseek")).not.toThrow();
   });
 });
+
+describe("configuredProviders", () => {
+  it("lists only providers with both key and model set", async () => {
+    const { configuredProviders } = await loadEnv({
+      ANTHROPIC_API_KEY: "sk-a",
+      ANTHROPIC_MODEL: "claude-sonnet-5-5",
+      OPENAI_API_KEY: "sk-o",
+      DEEPSEEK_MODEL: "deepseek-flash",
+    });
+
+    expect(configuredProviders()).toEqual(["anthropic"]);
+  });
+});

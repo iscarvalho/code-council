@@ -10,6 +10,16 @@ If the reviewer doesn't approve, the developer gets the review and tries again, 
 
 Each role can use a different provider (Anthropic, OpenAI or DeepSeek). The UI follows every step live, with tokens, estimated cost and latency.
 
+![A run: the planner, developer and reviewer steps print into the timeline, the reviewer approves at 8.5/10, then the review and the generated files](docs/demo.gif)
+
+<sub>A real run (DeepSeek planner, OpenAI `gpt-6-luna` developer, Anthropic `claude-sonnet-5-5` reviewer), replayed faster than real time. It took 26 s and cost about $0.02.</sub>
+
+## Live demo
+
+**https://code-council-fm97.vercel.app**
+
+Every run spends real API credits, so the live app asks for an access token before running. To get one, [reach out to me on GitHub](https://github.com/iscarvalho). Without a token you can still see the interface, or [run it locally](#getting-started) with your own keys.
+
 ## Getting started
 
 Requires Node.js 20 or later.
@@ -44,7 +54,8 @@ When a token is set, the form asks for it and keeps it in the browser's `localSt
 
 ## Configuration
 
-- **Provider per role**: the default lives in [`src/lib/agents/config.ts`](src/lib/agents/config.ts) and can be changed in the UI for each run.
+- **Provider per role**: the defaults (planner: DeepSeek, developer: OpenAI, reviewer: Anthropic) live in [`src/lib/agents/config.ts`](src/lib/agents/config.ts) and can be changed in the UI for each run. The UI only offers providers whose key and model are set; a role whose default isn't configured falls back to one that is.
+- **Models**: set per provider with the `*_MODEL` variables. The live app uses `deepseek-flash`, `gpt-6-luna` and `claude-sonnet-5-5`. Reasoning is turned off for DeepSeek and kept low for OpenAI, since reasoning tokens count against each step's output limit and bill as output.
 - **Minimum score and iterations**: adjustable in the UI (up to 5 iterations).
 - **Pricing**: [`src/lib/pricing.ts`](src/lib/pricing.ts) holds prices in USD per million tokens, keyed by model id. A model that isn't listed shows "cost unknown" instead of a made-up $0; add its id and prices to fix that.
 
