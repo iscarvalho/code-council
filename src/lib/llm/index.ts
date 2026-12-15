@@ -17,6 +17,10 @@ const factories: Record<ProviderId, () => LLMProvider> = {
       id: "deepseek",
       ...getProviderEnv("deepseek"),
       baseURL: "https://api.deepseek.com",
+      // Current DeepSeek models think by default, and the reasoning counts against
+      // max_tokens: the developer's JSON got cut off. The old `deepseek-chat` was the
+      // non-thinking mode; this keeps that behaviour on any DeepSeek model.
+      extraBody: { thinking: { type: "disabled" } },
     }),
 };
 
