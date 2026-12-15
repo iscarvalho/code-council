@@ -1,58 +1,58 @@
 # Code Council
 
-Três agentes de LLM trabalham juntos para gerar um componente React + TypeScript a partir de uma descrição em texto:
+Three LLM agents work together to build a React + TypeScript component from a plain-text description:
 
-1. **Planner** escreve um plano: arquivos, API dos componentes, estado e casos de teste.
-2. **Developer** implementa o plano, com testes em Testing Library.
-3. **Reviewer** avalia o código contra o plano e dá uma nota de 0 a 10, com issues classificadas como `critical`, `major` ou `minor`.
+1. **Planner** writes a plan: files, component APIs, state and test cases.
+2. **Developer** implements the plan, with Testing Library tests.
+3. **Reviewer** checks the code against the plan and gives it a score from 0 to 10, with issues labeled `critical`, `major` or `minor`.
 
-Se o reviewer não aprovar, o developer recebe a review e tenta de novo, até atingir a nota mínima ou o limite de iterações. No fim, o app mostra a melhor versão: uma versão aprovada sempre vence uma não aprovada, e entre iguais vence a maior nota.
+If the reviewer doesn't approve, the developer gets the review and tries again, until the code reaches the minimum score or the iteration limit. At the end, the app shows the best version: an approved version always beats an unapproved one, and between equals the higher score wins.
 
-Cada papel pode usar um provider diferente (Anthropic, OpenAI ou DeepSeek). A interface acompanha cada etapa ao vivo, com tokens, custo estimado e latência.
+Each role can use a different provider (Anthropic, OpenAI or DeepSeek). The UI follows every step live, with tokens, estimated cost and latency.
 
-## Como rodar
+## Getting started
 
-Requer Node.js 20 ou mais recente.
+Requires Node.js 20 or later.
 
 ```bash
 npm install
-cp .env.example .env.local   # preencha as chaves e os modelos
+cp .env.example .env.local   # fill in the keys and models
 npm run dev
 ```
 
-Abra http://localhost:3000, descreva o componente e clique em **Run**.
+Open http://localhost:3000, describe the component and click **Run**.
 
-### Variáveis de ambiente
+### Environment variables
 
-| Variável | Descrição |
+| Variable | Description |
 | --- | --- |
-| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | Chave e id do modelo da Anthropic |
-| `OPENAI_API_KEY` / `OPENAI_MODEL` | Chave e id do modelo da OpenAI |
-| `DEEPSEEK_API_KEY` / `DEEPSEEK_MODEL` | Chave e id do modelo da DeepSeek |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | Anthropic API key and model id |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` | OpenAI API key and model id |
+| `DEEPSEEK_API_KEY` / `DEEPSEEK_MODEL` | DeepSeek API key and model id |
 
-Hoje as seis variáveis são obrigatórias, mesmo para um provider que não esteja em uso.
+All six variables are currently required, even for a provider you aren't using.
 
-## Configuração
+## Configuration
 
-- **Provider por papel**: o padrão fica em [`src/lib/agents/config.ts`](src/lib/agents/config.ts) e pode ser trocado na interface a cada execução.
-- **Nota mínima e iterações**: ajustáveis na interface (até 5 iterações).
-- **Preços**: [`src/lib/pricing.ts`](src/lib/pricing.ts) guarda o preço em US$ por milhão de tokens de cada provider. Os valores estão zerados, então o custo aparece como $0 até que sejam preenchidos.
+- **Provider per role**: the default lives in [`src/lib/agents/config.ts`](src/lib/agents/config.ts) and can be changed in the UI for each run.
+- **Minimum score and iterations**: adjustable in the UI (up to 5 iterations).
+- **Pricing**: [`src/lib/pricing.ts`](src/lib/pricing.ts) holds each provider's price in USD per million tokens. The values are zero, so cost shows as $0 until you fill them in.
 
-## Estrutura
+## Project structure
 
 ```
 src/
 ├── app/
-│   ├── page.tsx              # interface
+│   ├── page.tsx              # UI
 │   └── api/
-│       ├── run/route.ts      # POST: executa o fluxo e transmite eventos em NDJSON
-│       └── test/route.ts     # GET: smoke test, só em desenvolvimento
-├── components/council/       # formulário, timeline e resultado
+│       ├── run/route.ts      # POST: runs the flow and streams events as NDJSON
+│       └── test/route.ts     # GET: smoke test, development only
+├── components/council/       # form, timeline and result
 ├── hooks/useOrchestratorRun.ts
 └── lib/
-    ├── agents/               # prompts, schemas (zod) e saída estruturada com retry de JSON
-    ├── llm/                  # providers Anthropic e compatíveis com a API da OpenAI
-    ├── orchestrator/         # loop planner → developer ⇄ reviewer
+    ├── agents/               # prompts, zod schemas and structured output with JSON retry
+    ├── llm/                  # Anthropic and OpenAI-compatible providers
+    ├── orchestrator/         # planner → developer ⇄ reviewer loop
     └── pricing.ts
 ```
 
@@ -69,18 +69,18 @@ src/
 }
 ```
 
-A resposta é um stream `application/x-ndjson`, com um evento por linha: `run:start`, `step:start`, `step:done`, `step:error`, `run:done` e `run:error`. Os tipos estão em [`src/lib/orchestrator/types.ts`](src/lib/orchestrator/types.ts).
+The response is an `application/x-ndjson` stream with one event per line: `run:start`, `step:start`, `step:done`, `step:error`, `run:done` and `run:error`. The types are in [`src/lib/orchestrator/types.ts`](src/lib/orchestrator/types.ts).
 
-## Limitações conhecidas
+## Known limitations
 
-- O código gerado não é executado: nem typecheck nem os testes rodam. O reviewer avalia só pela leitura.
-- `/api/run` não tem autenticação nem rate limit. Não publique o app com chaves reais sem proteger essa rota.
+- The generated code is never executed: neither a typecheck nor the tests run. The reviewer judges by reading alone.
+- `/api/run` has no authentication or rate limiting. Don't deploy the app with real keys without protecting that route.
 
 ## Scripts
 
-| Comando | O que faz |
+| Command | What it does |
 | --- | --- |
-| `npm run dev` | servidor de desenvolvimento |
-| `npm run build` | build de produção |
-| `npm run start` | serve o build |
+| `npm run dev` | development server |
+| `npm run build` | production build |
+| `npm run start` | serves the build |
 | `npm run lint` | ESLint |
