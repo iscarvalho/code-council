@@ -6,12 +6,18 @@ import type { LLMProvider, ProviderId } from "./types";
 
 const factories: Record<ProviderId, () => LLMProvider> = {
   anthropic: () => createAnthropicProvider(getProviderEnv("anthropic")),
-  openai: () =>
-    createOpenAICompatibleProvider({
+  openai: () => {
+    const { apiKey, model } = getProviderEnv("openai");
+    return createOpenAICompatibleProvider({
       id: "openai",
-      ...getProviderEnv("openai"),
+      apiKey,
+      model,
       maxTokensParam: "max_completion_tokens",
-    }),
+      // Reasoning tokens count against max_completion_tokens and bill as output, so
+      // keep reasoning light. GPT-4 models don't reason and reject the parameter.
+      extraBody: model.startsWith("gpt-4") ? undefined : { reasoning_effort: "low" },
+    });
+  },
   deepseek: () =>
     createOpenAICompatibleProvider({
       id: "deepseek",

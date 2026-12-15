@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- A diff hunk: a removed line over an added line. -->
+  <clipPath id="r"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="32" height="16" fill="#b3261e"/>
+    <rect y="16" width="32" height="16" fill="#1f7a45"/>
+    <rect x="10" y="6.5" width="12" height="3" fill="#fbfbf8"/>
+    <rect x="10" y="22.5" width="12" height="3" fill="#fbfbf8"/>
+    <rect x="14.5" y="18" width="3" height="12" fill="#fbfbf8"/>
+  </g>
+</svg>
