@@ -1,12 +1,16 @@
 "use client";
+import { Field } from "@base-ui/react/field";
+import { CornerDownLeft, Square } from "lucide-react";
 import { useState } from "react";
-import { PROVIDER_IDS, type ProviderId } from "@/lib/llm/types";
-import { agentsConfig, type AgentRole } from "@/lib/agents/config";
 import { useOrchestratorRun } from "@/hooks/useOrchestratorRun";
-import { Timeline } from "./Timeline";
+import { agentsConfig, type AgentRole } from "@/lib/agents/config";
+import { PROVIDER_IDS, type ProviderId } from "@/lib/llm/types";
+import { Button, NumberInput, OptionSelect } from "./controls";
 import { ResultView } from "./ResultView";
+import { Timeline } from "./Timeline";
 
 const ROLES: AgentRole[] = ["planner", "developer", "reviewer"];
+const MIN_TASK_LENGTH = 10;
 
 export function Council() {
   const { state, start, cancel } = useOrchestratorRun();
@@ -15,85 +19,112 @@ export function Council() {
   const [minScore, setMinScore] = useState(8);
   const [maxIterations, setMaxIterations] = useState(3);
   const running = state.status === "running";
+  const taskTooShort = task.trim().length < MIN_TASK_LENGTH;
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  function submit() {
+    if (running || taskTooShort) return;
     start({ task, config, minScore, maxIterations });
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 p-6">
-      <h1 className="text-2xl font-bold">Code Council</h1>
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex h-13 shrink-0 items-center gap-4 border-b border-rule px-5 sm:px-8">
+        <h1 className="font-semibold">code-council</h1>
+        <p className="hidden text-muted sm:block">planner → developer ⇄ reviewer</p>
+      </header>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <textarea
-          value={task}
-          onChange={(e) => setTask(e.target.value)}
-          rows={4}
-          placeholder="Describe the React component you need…"
-          className="w-full rounded border p-3"
-        />
-
-        <div className="flex flex-wrap items-end gap-4 text-sm">
-          {ROLES.map((role) => (
-            <label key={role} className="flex flex-col gap-1 capitalize">
-              {role}
-              <select
-                value={config[role]}
-                onChange={(e) => setConfig((c) => ({ ...c, [role]: e.target.value as ProviderId }))}
-                className="rounded border p-1"
-              >
-                {PROVIDER_IDS.map((id) => (
-                  <option key={id} value={id}>
-                    {id}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-
-          <label className="flex flex-col gap-1">
-            Min score
-            <input
-              type="number" min={0} max={10} step={0.5}
-              value={minScore}
-              onChange={(e) => setMinScore(Number(e.target.value))}
-              className="w-20 rounded border p-1"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1">
-            Max iterations
-            <input
-              type="number" min={1} max={5}
-              value={maxIterations}
-              onChange={(e) => setMaxIterations(Number(e.target.value))}
-              className="w-20 rounded border p-1"
-            />
-          </label>
-        </div>
-
-        <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={running || task.trim().length < 10}
-            className="rounded bg-black px-4 py-2 text-white disabled:opacity-40"
+      <div className="grid flex-1 lg:grid-cols-[23rem_minmax(0,1fr)] xl:grid-cols-[27.5rem_minmax(0,1fr)]">
+        <aside className="border-b border-rule px-5 py-6 sm:px-8 lg:sticky lg:top-0 lg:h-[calc(100dvh-3.25rem)] lg:overflow-y-auto lg:border-b-0 lg:py-7">
+          <form
+            className="flex flex-col gap-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit();
+            }}
           >
-            {running ? "Running…" : "Run"}
-          </button>
-          {running && (
-            <button type="button" onClick={cancel} className="rounded border px-4 py-2">
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
+            <Field.Root className="flex flex-col gap-2" disabled={running}>
+              <Field.Label className="text-hunk-ink">@@ task @@</Field.Label>
+              <Field.Control
+                render={<textarea rows={5} />}
+                value={task}
+                onChange={(e) => setTask(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    submit();
+                  }
+                }}
+                placeholder="Describe the React component you need, e.g. a Counter with increment, decrement and reset; min value 0."
+                className="w-full resize-y rounded-md border border-rule-strong bg-sheet px-3 py-2.5 leading-relaxed text-ink placeholder:text-muted transition-colors duration-150 hover:border-faint focus:border-hunk-ink focus:outline-none data-disabled:bg-well data-disabled:text-muted"
+              />
+              <Field.Description className="text-xs text-muted">
+                {taskTooShort && task.length > 0
+                  ? `${MIN_TASK_LENGTH - task.trim().length} more characters to run`
+                  : "⌘/Ctrl + Enter to run"}
+              </Field.Description>
+            </Field.Root>
 
-      {state.error && <p className="text-red-600">{state.error}</p>}
-      {state.status === "cancelled" && <p className="text-gray-500">Run cancelled.</p>}
+            <fieldset className="flex flex-col gap-2.5" disabled={running}>
+              <legend className="mb-2.5 text-muted">providers per role</legend>
+              {ROLES.map((role) => (
+                <OptionSelect
+                  key={role}
+                  label={role}
+                  value={config[role]}
+                  options={PROVIDER_IDS}
+                  onChange={(id) => setConfig((c) => ({ ...c, [role]: id }))}
+                  disabled={running}
+                />
+              ))}
+            </fieldset>
 
-      <Timeline steps={state.steps} />
-      {state.result && <ResultView result={state.result} />}
-    </main>
+            <div className="flex flex-col gap-2.5">
+              <NumberInput
+                id="min-score"
+                label="min score"
+                value={minScore}
+                onChange={setMinScore}
+                min={0}
+                max={10}
+                step={0.5}
+                disabled={running}
+              />
+              <NumberInput
+                id="max-iterations"
+                label="iterations"
+                value={maxIterations}
+                onChange={setMaxIterations}
+                min={1}
+                max={5}
+                disabled={running}
+              />
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              <Button type="submit" disabled={running || taskTooShort} className="flex-1">
+                {running ? "running…" : "run"}
+                {!running && <CornerDownLeft size={14} strokeWidth={2} aria-hidden />}
+              </Button>
+              {running && (
+                <Button type="button" variant="ghost" onClick={cancel}>
+                  <Square size={12} strokeWidth={2} aria-hidden />
+                  cancel
+                </Button>
+              )}
+            </div>
+          </form>
+        </aside>
+
+        <main className="min-w-0 border-rule px-5 lg:border-l py-6 sm:px-8 lg:py-7" aria-live="polite">
+          <Timeline
+            steps={state.steps}
+            status={state.status}
+            error={state.error}
+            result={state.result}
+          />
+          {state.result && <ResultView result={state.result} />}
+        </main>
+      </div>
+    </div>
   );
 }

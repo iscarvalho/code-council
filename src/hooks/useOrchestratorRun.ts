@@ -12,11 +12,13 @@ export interface StepState {
   provider: ProviderId;
   status: "running" | "done" | "error";
   summary?: string;
+  /** Set on reviewer steps once they finish. */
+  review?: { score: number; approved: boolean };
   calls: GenerateResult[];
   error?: string;
 }
 
-interface RunState {
+export interface RunState {
   status: "idle" | "running" | "done" | "error" | "cancelled";
   steps: StepState[];
   result?: RunResult;
@@ -39,7 +41,7 @@ function summarize(event: StepDone): string {
     case "developer":
       return `${event.output.files.length} files generated`;
     case "reviewer":
-      return `score ${event.output.score}/10 · ${event.output.approved ? "approved" : "changes requested"}`;
+      return event.output.approved ? "approved" : "changes requested";
   }
 }
 
@@ -71,7 +73,16 @@ function reducer(state: RunState, action: Action): RunState {
         ...state,
         steps: state.steps.map((s) =>
           s.key === `${action.role}-${action.iteration}`
-            ? { ...s, status: "done", calls: action.calls, summary: summarize(action) }
+            ? {
+                ...s,
+                status: "done",
+                calls: action.calls,
+                summary: summarize(action),
+                review:
+                  action.role === "reviewer"
+                    ? { score: action.output.score, approved: action.output.approved }
+                    : undefined,
+              }
             : s,
         ),
       };
